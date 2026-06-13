@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guide Expense Report</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f0f0f0;padding:16px;color:#222}
+.wrap{max-width:700px;margin:0 auto}
+.logo-bar{display:flex;align-items:center;gap:14px;background:#fff;padding:14px 18px;border-radius:12px;margin-bottom:14px}
+.logo-slot{width:52px;height:52px;border-radius:10px;border:2px dashed #ccc;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:10px;text-align:center;cursor:pointer;overflow:hidden;flex-shrink:0;line-height:1.4}
+.logo-slot img{width:100%;height:100%;object-fit:contain}
+.logo-slot:hover{border-color:#1D9E75;color:#1D9E75}
+.admin-banner{display:none;background:#FFF3CD;border:1px solid #E8A020;color:#856404;padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;font-weight:600;align-items:center;gap:8px}
+.admin-banner.show{display:flex}
+.card{background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:16px 20px;margin-bottom:14px}
+.card-title{font-size:12px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.field-row.full{grid-template-columns:1fr}
+.field-row.three{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:#666;font-weight:600}
+.field input,.field select,.field textarea{font-size:14px;padding:8px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;color:#222;width:100%}
+.field textarea{resize:vertical;min-height:56px}
+.field .hint{font-size:11px;color:#aaa;margin-top:2px}
+.day-tab-bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.day-tab{padding:6px 14px;border-radius:20px;border:1px solid #ddd;font-size:13px;cursor:pointer;background:#f8f8f8;color:#555}
+.day-tab.active{background:#1D9E75;color:#fff;border-color:#1D9E75}
+.day-panel{display:none}
+.day-panel.active{display:block}
+.day-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #f0f0f0;flex-wrap:wrap}
+.day-date-input{font-size:13px;padding:5px 9px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#222;width:130px}
+.day-label{font-size:13px;font-weight:700;color:#1D9E75}
+.day-prog-select{font-size:13px;padding:6px 9px;border:1px solid #9FE1CB;border-radius:6px;background:#f0faf5;color:#0F6E56;font-weight:600;flex:1;min-width:180px}
+.exp-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:6px}
+.exp-table th{text-align:left;padding:6px 5px;color:#999;font-weight:600;border-bottom:1px solid #eee;font-size:11px;text-transform:uppercase}
+.exp-table td{padding:4px 3px;vertical-align:middle;border-bottom:1px solid #f8f8f8}
+.exp-table td input,.exp-table td select{font-size:13px;padding:6px 8px;border:1px solid #e0e0e0;border-radius:6px;background:#fff;color:#222;width:100%}
+.exp-table td .detail-other{margin-top:4px}
+.add-row-btn{font-size:12px;color:#1D9E75;background:none;border:none;cursor:pointer;padding:6px 0;display:flex;align-items:center;gap:4px}
+.add-row-btn:hover{color:#0F6E56}
+.del-btn{background:none;border:none;cursor:pointer;color:#ddd;font-size:14px;padding:3px}
+.del-btn:hover{color:#E24B4A}
+.day-total-bar{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:6px 4px;font-size:13px;color:#888;border-top:1px solid #f0f0f0;margin-top:4px}
+.day-total-bar strong{color:#222;font-size:14px}
+.slip-zone{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.slip-add{padding:14px 20px;border:2px dashed #ccc;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:#999;font-size:13px;background:#fafafa;min-width:120px}
+.slip-add:hover{border-color:#1D9E75;color:#1D9E75;background:#f0faf5}
+.slip-add i{font-size:24px}
+.slip-thumb{position:relative;width:80px;height:80px;border-radius:8px;overflow:hidden;border:1px solid #ddd}
+.slip-thumb img{width:100%;height:100%;object-fit:cover;cursor:pointer}
+.slip-thumb .remove{position:absolute;top:2px;right:2px;background:rgba(226,75,74,.9);color:#fff;border:none;width:20px;height:20px;border-radius:50%;cursor:pointer;font-size:12px;line-height:1;display:flex;align-items:center;justify-content:center}
+.slip-count{font-size:12px;color:#888;margin-top:8px}
+.sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.sum-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.sum-box{background:#f8f8f8;border-radius:8px;padding:10px 13px}
+.sum-box.green{background:#E1F5EE;border:1px solid #9FE1CB}
+.sum-box.red{background:#FCEBEB;border:1px solid #F09595}
+.sum-box.pos .sv{color:#0F6E56}
+.sum-box.neg .sv{color:#c0392b}
+.sl{font-size:11px;color:#999;margin-bottom:3px}
+.sv{font-size:19px;font-weight:700;color:#222}
+.sum-box.green .sv{color:#0F6E56}
+.sum-box.red .sv{color:#c0392b}
+.admin-section{display:none}
+.admin-section.show{display:block}
+.admin-toggle{width:100%;padding:10px 16px;background:#f5f5f5;border:1px dashed #ccc;border-radius:8px;font-size:13px;color:#888;cursor:pointer;text-align:left;margin-top:18px;margin-bottom:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.admin-toggle:hover{background:#f0faf5;border-color:#9FE1CB;color:#0F6E56}
+.admin-toggle.hidden{display:none}
+.admin-badge{font-size:10px;background:#FFF3CD;color:#856404;padding:2px 8px;border-radius:10px;margin-left:auto}
+.pw-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center}
+.pw-overlay.open{display:flex}
+.pw-box{background:#fff;border-radius:16px;padding:28px 24px;width:320px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.15)}
+.pw-box h3{font-size:16px;font-weight:700;margin-bottom:6px}
+.pw-box p{font-size:13px;color:#888;margin-bottom:16px}
+.pw-input{width:100%;font-size:18px;padding:10px;border:2px solid #ddd;border-radius:8px;text-align:center;letter-spacing:4px;margin-bottom:12px}
+.pw-input:focus{outline:none;border-color:#1D9E75}
+.pw-input.error{border-color:#E24B4A;animation:shake .3s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pw-btn{width:100%;padding:10px;background:#1D9E75;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px}
+.pw-btn:hover{background:#0F6E56}
+.pw-cancel{width:100%;padding:8px;background:none;color:#aaa;border:none;font-size:13px;cursor:pointer}
+.pw-err{font-size:12px;color:#E24B4A;margin-top:4px;min-height:18px}
+.confirm-overlay,.confirm2-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;align-items:center;justify-content:center}
+.confirm-overlay.open,.confirm2-overlay.open{display:flex}
+.confirm2-overlay{z-index:1001}
+.confirm-box{background:#fff;border-radius:16px;padding:28px 24px;width:340px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.confirm-box .warn-icon{font-size:40px;margin-bottom:12px}
+.confirm-box h3{font-size:16px;font-weight:700;color:#222;margin-bottom:8px}
+.confirm-box p{font-size:13px;color:#666;line-height:1.6;margin-bottom:20px}
+.confirm-btns{display:flex;gap:10px}
+.confirm-yes{flex:1;padding:11px;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
+.confirm-no{flex:1;padding:11px;background:#f0f0f0;color:#555;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer}
+.confirm-no:hover{background:#e0e0e0}
+.success-screen{display:none;text-align:center;padding:32px 20px;background:#fff;border-radius:16px;margin-top:14px}
+.success-screen .big-check{font-size:56px;margin-bottom:12px}
+.success-screen h2{font-size:20px;font-weight:700;color:#0F6E56;margin-bottom:8px}
+.success-screen p{font-size:14px;color:#888;line-height:1.6}
+.loading-screen{display:none;text-align:center;padding:32px 20px;background:#fff;border-radius:16px;margin-top:14px}
+.loading-screen .spinner{font-size:40px;margin-bottom:12px;animation:spin 1s linear infinite;display:inline-block}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.btn-row{display:flex;gap:10px;margin-top:4px}
+.btn{flex:1;padding:12px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn-green{background:#1D9E75;color:#fff}
+.btn-green:hover{background:#0F6E56}
+.btn-green:disabled{background:#9FE1CB;cursor:not-allowed}
+.btn-blue{background:#185FA5;color:#fff}
+.btn-blue:hover{background:#0c447c}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:999;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-img{max-width:90vw;max-height:85vh;border-radius:8px;object-fit:contain}
+.modal-close{position:absolute;top:16px;right:18px;color:#fff;font-size:28px;cursor:pointer}
+@media(max-width:520px){
+  .field-row,.field-row.three,.sum-grid,.sum-grid-3{grid-template-columns:1fr}
+  .btn-row{flex-direction:column}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- Loading screen while fetching admin data -->
+<div class="loading-screen" id="loadingScreen">
+  <div class="spinner">⟳</div>
+  <h2 style="font-size:18px;color:#555">Loading report...</h2>
+</div>
+
+<!-- Main content -->
+<div id="mainContent">
+
+<div class="logo-bar">
+  <div class="logo-slot" id="logoSlot" onclick="document.getElementById('logoInput').click()">Upload<br>Logo</div>
+  <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="loadLogo(event)">
+  <div>
+    <div style="font-size:16px;font-weight:700">Guide Expense Report</div>
+    <div style="font-size:12px;color:#999">SiamRise Travel</div>
+  </div>
+</div>
+
+<!-- ADMIN MODE BANNER -->
+<div class="admin-banner" id="adminBanner">
+  <i class="ti ti-shield-lock"></i>
+  <span>ADMIN REVIEW MODE — Report ID: <strong id="bannerReportId"></strong></span>
+</div>
+
+<!-- TOUR INFO -->
+<div class="card">
+  <div class="card-title"><i class="ti ti-id"></i> Tour Information</div>
+  <div class="field-row">
+    <div class="field"><label>Guide Name *</label><input type="text" id="guideName" placeholder="G.Anna"></div>
+    <div class="field"><label>Total Pax</label><input type="number" id="pax" placeholder="0"></div>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>No. of Days</label>
+      <select id="numDays" onchange="updateDays()">
+        <option value="1">1 Day</option><option value="2">2 Days</option><option value="3">3 Days</option>
+        <option value="4">4 Days</option><option value="5">5 Days</option><option value="6">6 Days</option><option value="7">7 Days</option>
+      </select>
+    </div>
+    <div class="field"><label>Advance Received (THB)</label><input type="number" id="advance" placeholder="0" oninput="calcSummary()"></div>
+  </div>
+</div>
+
+<!-- DAILY EXPENSES -->
+<div class="card">
+  <div class="card-title"><i class="ti ti-calendar"></i> Daily Expenses</div>
+  <div class="day-tab-bar" id="dayTabs"></div>
+  <div id="dayPanels"></div>
+</div>
+
+<!-- SLIP UPLOAD -->
+<div class="card">
+  <div class="card-title"><i class="ti ti-receipt"></i> Receipts / Slips</div>
+  <div style="font-size:12px;color:#aaa;margin-bottom:12px">Attach all receipt/slip images here (multiple allowed)</div>
+  <div class="slip-zone" id="slipZone">
+    <div class="slip-add" onclick="document.getElementById('slipInput').click()">
+      <i class="ti ti-camera-plus"></i><span>Add Slip</span>
+    </div>
+  </div>
+  <input type="file" id="slipInput" accept="image/*" multiple style="display:none" onchange="addSlips(event)">
+  <div class="slip-count" id="slipCount"></div>
+</div>
+
+<!-- SUMMARY -->
+<div class="card">
+  <div class="card-title"><i class="ti ti-calculator"></i> Summary</div>
+  <div class="sum-grid">
+    <div class="sum-box"><div class="sl">Advance Received</div><div class="sv" id="sAdv">฿0</div></div>
+    <div class="sum-box"><div class="sl">Total Expenses</div><div class="sv" id="sAct">฿0</div></div>
+  </div>
+  <div class="sum-box" id="sDiffBox">
+    <div class="sl">Cash Return (+) / Short (−)</div>
+    <div class="sv" id="sDiff">฿0</div>
+  </div>
+</div>
+
+<!-- REMARKS -->
+<div class="card">
+  <div class="card-title"><i class="ti ti-notes"></i> Additional Remarks</div>
+  <div class="field full"><textarea id="remarks" placeholder="e.g. Some local vendors do not issue receipts, itinerary changes on the day..."></textarea></div>
+</div>
+
+<div class="btn-row" id="guideButtons">
+  <button class="btn btn-green" id="submitBtn" onclick="askConfirm()"><i class="ti ti-send"></i> Submit Report</button>
+  <button class="btn btn-blue" onclick="exportExcel()"><i class="ti ti-file-spreadsheet"></i> Export Excel</button>
+</div>
+
+<div class="success-screen" id="successScreen">
+  <div class="big-check">🌿</div>
+  <h2 id="successTitle">Thank you for working with us!</h2>
+  <p id="successMsg">Your report has been submitted successfully.<br>Our team will review it and contact you shortly.</p>
+  <p style="margin-top:12px;font-size:12px;color:#bbb">Thank you for being part of SiamRise Travel 💚</p>
+</div>
+
+<button class="admin-toggle" id="adminToggleBtn" onclick="openPasswordModal()">
+  <i class="ti ti-lock"></i> Admin Section <span class="admin-badge">STAFF ONLY</span>
+</button>
+<div class="admin-section" id="adminSection">
+  <div class="card">
+    <div class="card-title"><i class="ti ti-lock"></i> Admin — Booking & Guide Fee</div>
+    <div class="field-row">
+      <div class="field"><label>Booking No.</label><input type="text" id="bookingNo" placeholder="202605001"></div>
+      <div class="field">
+        <label>Guide Fee (THB)</label>
+        <input type="number" id="guideFee" placeholder="0" oninput="calcSummary()">
+        <span class="hint">Withholding tax (3%) deducted automatically</span>
+      </div>
+    </div>
+    <hr style="border:none;border-top:1px dashed #e8e8e8;margin:14px 0">
+    <div style="font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px">Guide Fee Breakdown</div>
+    <div class="sum-grid-3" style="margin-bottom:14px">
+      <div class="sum-box"><div class="sl">Guide Fee</div><div class="sv" id="sGuideFee">฿0</div></div>
+      <div class="sum-box red"><div class="sl">Withholding Tax (3%)</div><div class="sv" id="sTax">฿0</div></div>
+      <div class="sum-box green"><div class="sl">Net Guide Fee</div><div class="sv" id="sNetFee">฿0</div></div>
+    </div>
+    <div style="background:#f0faf5;border:1px solid #9FE1CB;border-radius:10px;padding:14px 16px">
+      <div class="sum-grid" style="margin-bottom:0">
+        <div class="sum-box" style="background:#fff"><div class="sl">Net Guide Fee</div><div class="sv" style="font-size:16px" id="aNetFee">฿0</div></div>
+        <div class="sum-box" style="background:#fff"><div class="sl">Cash Return / (Short)</div><div class="sv" style="font-size:16px" id="aCashReturn">฿0</div></div>
+      </div>
+      <div style="text-align:right;margin-top:12px;padding-top:10px;border-top:1px dashed #9FE1CB">
+        <div style="font-size:11px;color:#0F6E56;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px">Total to Transfer to Guide</div>
+        <div style="font-size:26px;font-weight:700;color:#0F6E56" id="aTransfer">฿0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin approve button (only shows in Admin Edit Mode) -->
+  <div class="btn-row" id="adminApproveRow" style="display:none">
+    <button class="btn btn-green" id="approveBtn" onclick="askApprove()"><i class="ti ti-check"></i> Approve &amp; Save to Sheets</button>
+  </div>
+</div>
+
+</div><!-- /mainContent -->
+</div><!-- /wrap -->
+
+<div class="modal-overlay" id="imgModal" onclick="closeModal()">
+  <span class="modal-close" onclick="closeModal()">✕</span>
+  <img class="modal-img" id="modalImg" src="" alt="Receipt">
+</div>
+
+<div class="pw-overlay" id="pwOverlay">
+  <div class="pw-box">
+    <div style="font-size:32px;margin-bottom:8px">🔒</div>
+    <h3>Admin Access</h3>
+    <p>Enter password to access admin section</p>
+    <input type="password" class="pw-input" id="pwInput" placeholder="••••••" maxlength="10" onkeydown="if(event.key==='Enter')checkPassword()">
+    <div class="pw-err" id="pwErr"></div>
+    <button class="pw-btn" onclick="checkPassword()">Unlock</button>
+    <button class="pw-cancel" onclick="closePwModal()">Cancel</button>
+  </div>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="warn-icon">⚠️</div>
+    <h3 id="confirm1Title">Please review your data before submitting</h3>
+    <p id="confirm1Msg">Make sure all entries are correct.<br><strong>Once submitted, you cannot edit this report.</strong></p>
+    <div class="confirm-btns">
+      <button class="confirm-no" onclick="closeConfirm()">Cancel</button>
+      <button class="confirm-yes" style="background:#E8A020" onclick="askConfirm2()">Reviewed → Next</button>
+    </div>
+  </div>
+</div>
+
+<div class="confirm2-overlay" id="confirm2Overlay">
+  <div class="confirm-box">
+    <div class="warn-icon">📋</div>
+    <h3 id="confirm2Title">Confirm Submission</h3>
+    <p id="confirm2Msg">Are you sure all information is correct and complete?<br><strong style="color:#E24B4A">This action cannot be undone.</strong></p>
+    <div class="confirm-btns">
+      <button class="confirm-no" onclick="closeConfirm2()">Go back to edit</button>
+      <button class="confirm-yes" id="confirm2Yes" style="background:#1D9E75" onclick="doSubmit()">✅ Confirm Submit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================
+   IMPORTANT — paste your Apps Script Web App URL below
+   (after deploying Code.gs as a Web App)
+   ============================================ */
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwnxd4Clnr6C-lDj8RrQu5zUaFT7a9FZEYY9bSQAoPsqfaslQGYrpVV_CpXXkm9jUMGHA/exec';
+const ADMIN_PASSWORD = '212224';
+
+const PROGRAMMES = [
+  "A Cycling Day at Terracotta Village","A Leisure Day at the Lotus Farm","Ayutthaya Pleasure",
+  "Bangkok Bus Hopping","Bangkok Colorful Night by EV-Tuktuk","Bangkok Essential",
+  "Bangkok Half Day Walking Tour","Bangkok Heritage Unveiled","Bangkok Highlight",
+  "Bangkok Jungle Rides","Bangkok Old Quarter Walks","Bohemian Suphanburi",
+  "Countryside Canal Tour","Countryside Rickshaw Tour","Essential Chinatown Walks",
+  "Green Oases Hidden Gardens of Bangkok","Happiness Village","Kanchanabury Family Holidays",
+  "Karen Village at Doi Inthanon","Neighborhood Street Food Tour [Chinatown]",
+  "Neighborhood Street Food Tour [Talad Phlu]","Old Town Temples and Markets","Organic Adventures",
+  "Street Food by Night at Chinatown","Tai Lue Cultural Delight","Thonburi Adventures",
+  "Thonburi Extension","Unique Itinerary","Personalized Tour"
+];
+
+// Detail dropdown items per programme — add more as needed
+const PROG_ITEMS = {
+  "Neighborhood Street Food Tour [Talad Phlu]": ["Roundtrip public transport","Food for guide","Food cost (500/pax)","Water & towels"],
+  "Bangkok Colorful Night by EV-Tuktuk": ["Dinner for guide","Dinner for clients in Chinatown","Snacks & drinks along the way","Drinks at rooftop bar","Water & towels"],
+  "Countryside Canal Tour": ["Public transport (one way)","Local train to Mahasawat","Entrance fee @Mahasawat","Canal boat @Mahasawat","Lunch","Water & refreshments (30/person)","Guide drink & snack"]
+};
+
+// Common items shown for all programmes
+const COMMON_ITEMS = ["Public transport","Taxi / Grab","Entrance fee","Lunch","Dinner","Snacks & drinks","Water & towels","Boat / ferry","Guide meal","Parking","Tips"];
+
+let rowCounters = {};
+let slipImages = [];     // array of {data: base64, name: filename}
+let isAdminMode = false;
+let currentReportId = null;
+let currentToken = null;
+
+/* ============================================
+   ADMIN EDIT MODE — detect URL params
+   ============================================ */
+function checkAdminMode(){
+  const params = new URLSearchParams(window.location.search);
+  const id = params.get('id');
+  const token = params.get('token');
+  if(id && token){
+    isAdminMode = true;
+    currentReportId = id;
+    currentToken = token;
+    document.getElementById('mainContent').style.display='none';
+    document.getElementById('loadingScreen').style.display='block';
+    loadReportData(id, token);
+  }
+}
+
+function loadReportData(id, token){
+  fetch(`${SHEET_URL}?action=load&id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`)
+    .then(r=>r.json())
+    .then(data=>{
+      if(data.error){
+        alert('Error loading report: '+data.error);
+        return;
+      }
+      document.getElementById('loadingScreen').style.display='none';
+      document.getElementById('mainContent').style.display='block';
+      populateForm(data);
+      enableAdminMode();
+    })
+    .catch(err=>{
+      document.getElementById('loadingScreen').style.display='none';
+      document.getElementById('mainContent').style.display='block';
+      alert('Could not load report. Please check the link and try again.');
+      console.error(err);
+    });
+}
+
+function populateForm(data){
+  document.getElementById('guideName').value = data.guideName || '';
+  document.getElementById('pax').value = data.pax || '';
+  document.getElementById('advance').value = data.advance || '';
+  document.getElementById('remarks').value = data.remarks || '';
+  document.getElementById('bookingNo').value = data.bookingNo || '';
+  document.getElementById('guideFee').value = data.guideFee || '';
+
+  // group items by day
+  const dayMap = {};
+  (data.items||[]).forEach(it=>{
+    const m = (it.day||'Day 1').match(/Day\s*(\d+)/i);
+    const dn = m ? parseInt(m[1]) : 1;
+    if(!dayMap[dn]) dayMap[dn] = {date:it.dayDate||'', programme:it.programme||'', rows:[]};
+    dayMap[dn].rows.push(it);
+  });
+  const dayNums = Object.keys(dayMap).map(Number).sort((a,b)=>a-b);
+  const maxDay = Math.max(1, ...dayNums);
+  document.getElementById('numDays').value = String(maxDay);
+  updateDays();
+
+  dayNums.forEach(dn=>{
+    const info = dayMap[dn];
+    if(document.getElementById('date-day-'+dn)) document.getElementById('date-day-'+dn).value = info.date;
+    if(document.getElementById('prog-day-'+dn)) document.getElementById('prog-day-'+dn).value = info.programme;
+    // clear existing rows for this day
+    document.getElementById('rows-day-'+dn).innerHTML = '';
+    rowCounters['day'+dn]=0;
+    // add rows from data
+    const billMap = {'Tax invoice':'tax','Receipt':'receipt','No receipt':'none','Cash (local)':'cash'};
+    info.rows.forEach(it=>{
+      addRow(dn, it.name||'', it.amount||'', billMap[it.receipt]||'receipt');
+    });
+  });
+
+  // restore slips
+  slipImages = (data.slips||[]).map((src,i)=>({
+    data: src,
+    name: `slip_${i+1}.jpg`
+  }));
+  renderSlips();
+  calcSummary();
+}
+
+function enableAdminMode(){
+  document.getElementById('adminBanner').classList.add('show');
+  document.getElementById('bannerReportId').textContent = currentReportId;
+  // hide guide submit, show admin approve
+  document.getElementById('guideButtons').style.display='none';
+  document.getElementById('adminToggleBtn').classList.add('hidden');
+  // auto-open admin section
+  document.getElementById('adminSection').classList.add('show');
+  document.getElementById('adminApproveRow').style.display='flex';
+  // update confirm dialog texts
+  document.getElementById('confirm1Title').textContent = 'Confirm Admin Approval';
+  document.getElementById('confirm1Msg').innerHTML = 'Please verify all data is correct.<br><strong>Once approved, this will be saved permanently to Google Sheets.</strong>';
+  document.getElementById('confirm2Title').textContent = 'Final Confirmation';
+  document.getElementById('confirm2Msg').innerHTML = 'Save this report to Google Sheets now?<br><strong style="color:#E24B4A">This action cannot be undone.</strong>';
+  document.getElementById('confirm2Yes').textContent = '✅ Approve & Save';
+}
+
+/* ============================================
+   FORM LOGIC
+   ============================================ */
+function openPasswordModal(){document.getElementById('pwInput').value='';document.getElementById('pwErr').textContent='';document.getElementById('pwInput').className='pw-input';document.getElementById('pwOverlay').classList.add('open');setTimeout(()=>document.getElementById('pwInput').focus(),100);}
+function closePwModal(){document.getElementById('pwOverlay').classList.remove('open');}
+function checkPassword(){
+  const val=document.getElementById('pwInput').value;
+  if(val===ADMIN_PASSWORD){closePwModal();document.getElementById('adminSection').className='admin-section show';}
+  else{document.getElementById('pwInput').className='pw-input error';document.getElementById('pwErr').textContent='Incorrect password. Please try again.';document.getElementById('pwInput').value='';setTimeout(()=>document.getElementById('pwInput').className='pw-input',600);}
+}
+
+function progOptionsHTML(selected=''){
+  let h='<option value="">— Select programme —</option>';
+  PROGRAMMES.forEach(p=>{h+=`<option${p===selected?' selected':''}>${p}</option>`;});
+  return h;
+}
+
+function updateDays(){
+  const n=parseInt(document.getElementById('numDays').value);
+  const current=document.querySelectorAll('.day-panel').length;
+  if(n>current)for(let i=current+1;i<=n;i++)addDay(i);
+  else for(let i=current;i>n;i--){document.getElementById('tab-day-'+i)?.remove();document.getElementById('panel-day-'+i)?.remove();}
+  calcSummary();
+}
+
+function addDay(num){
+  rowCounters['day'+num]=0;
+  const tab=document.createElement('button');
+  tab.className='day-tab'+(num===1?' active':'');
+  tab.id='tab-day-'+num;tab.textContent='Day '+num;tab.onclick=()=>switchDay(num);
+  document.getElementById('dayTabs').appendChild(tab);
+  const panel=document.createElement('div');
+  panel.className='day-panel'+(num===1?' active':'');
+  panel.id='panel-day-'+num;
+  panel.innerHTML=`
+    <div class="day-header">
+      <span class="day-label">Day ${num}</span>
+      <input type="text" class="day-date-input" placeholder="DD/MM/YYYY" maxlength="10" oninput="formatDate(this)" id="date-day-${num}">
+      <select class="day-prog-select" id="prog-day-${num}" onchange="onProgChange(${num})">${progOptionsHTML()}</select>
+    </div>
+    <table class="exp-table">
+      <thead><tr>
+        <th style="width:50%">Item / Detail</th>
+        <th style="width:24%">Amount (THB)</th>
+        <th style="width:22%">Receipt type</th>
+        <th style="width:4%"></th>
+      </tr></thead>
+      <tbody id="rows-day-${num}"></tbody>
+    </table>
+    <button class="add-row-btn" onclick="addRow(${num})"><i class="ti ti-plus"></i> Add item</button>
+    <div class="day-total-bar">Total day ${num}: <strong id="total-day-${num}">฿0</strong></div>
+  `;
+  document.getElementById('dayPanels').appendChild(panel);
+}
+
+function switchDay(num){
+  document.querySelectorAll('.day-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.day-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-day-'+num)?.classList.add('active');
+  document.getElementById('panel-day-'+num)?.classList.add('active');
+}
+
+function onProgChange(day){
+  const prog=document.getElementById('prog-day-'+day).value;
+  const tbody=document.getElementById('rows-day-'+day);
+  tbody.innerHTML='';rowCounters['day'+day]=0;
+  if(PROG_ITEMS[prog]){
+    PROG_ITEMS[prog].forEach(it=>addRow(day,it));
+  } else {
+    addRow(day);
+  }
+  calcDay(day);calcSummary();
+}
+
+function detailOptionsHTML(day,selected=''){
+  const prog=document.getElementById('prog-day-'+day)?.value||'';
+  let list=[];
+  if(PROG_ITEMS[prog]) list=PROG_ITEMS[prog].slice();
+  COMMON_ITEMS.forEach(c=>{if(!list.includes(c))list.push(c);});
+  let h='<option value="">— Select item —</option>';
+  list.forEach(it=>{h+=`<option${it===selected?' selected':''}>${it}</option>`;});
+  // if value not in list, treat as Other
+  const isOther = selected && !list.includes(selected);
+  h+=`<option value="__other__"${(selected==='__other__'||isOther)?' selected':''}>+ Other (custom)</option>`;
+  return h;
+}
+
+function addRow(day,detail='',amt='',bill='receipt'){
+  rowCounters['day'+day]=(rowCounters['day'+day]||0)+1;
+  const rid='r'+day+'_'+rowCounters['day'+day];
+  const tbody=document.getElementById('rows-day-'+day);
+  const tr=document.createElement('tr');tr.id=rid;
+  // detect if detail is custom (not in dropdown list)
+  const prog=document.getElementById('prog-day-'+day)?.value||'';
+  let list=[];
+  if(PROG_ITEMS[prog]) list=PROG_ITEMS[prog].slice();
+  COMMON_ITEMS.forEach(c=>{if(!list.includes(c))list.push(c);});
+  const isCustom = detail && !list.includes(detail);
+  const selectVal = isCustom ? '__other__' : detail;
+  tr.innerHTML=`
+    <td>
+      <select class="detail-select" onchange="onDetailChange(this,${day})">${detailOptionsHTML(day,selectVal)}</select>
+      <input type="text" class="detail-other" placeholder="Type detail" style="display:${isCustom?'block':'none'}" value="${isCustom?detail.replace(/"/g,'&quot;'):''}" onchange="calcSummary()">
+    </td>
+    <td><input type="number" placeholder="0" value="${amt}" style="text-align:right" oninput="calcDay(${day});calcSummary()"></td>
+    <td><select>
+      <option value="receipt"${bill=='receipt'?' selected':''}>Receipt</option>
+      <option value="tax"${bill=='tax'?' selected':''}>Tax invoice</option>
+      <option value="none"${bill=='none'?' selected':''}>No receipt</option>
+      <option value="cash"${bill=='cash'?' selected':''}>Cash (local)</option>
+    </select></td>
+    <td><button class="del-btn" onclick="document.getElementById('${rid}').remove();calcDay(${day});calcSummary()">✕</button></td>
+  `;
+  tbody.appendChild(tr);
+  calcDay(day);calcSummary();
+}
+
+function onDetailChange(sel,day){
+  const otherInput=sel.parentElement.querySelector('.detail-other');
+  if(sel.value==='__other__'){otherInput.style.display='block';otherInput.focus();}
+  else{otherInput.style.display='none';}
+  calcSummary();
+}
+
+function getDetailValue(tr){
+  const sel=tr.querySelector('.detail-select');
+  const other=tr.querySelector('.detail-other');
+  if(sel?.value==='__other__')return other?.value||'';
+  return sel?.value||'';
+}
+
+function calcDay(day){
+  let tot=0;
+  document.querySelectorAll('#rows-day-'+day+' tr').forEach(r=>{
+    const amtInput=r.querySelector('td:nth-child(2) input');
+    tot+=parseFloat(amtInput?.value||0)||0;
+  });
+  const el=document.getElementById('total-day-'+day);
+  if(el)el.textContent='฿'+tot.toLocaleString();
+  return tot;
+}
+
+function calcSummary(){
+  let allExp=0;
+  document.querySelectorAll('.day-panel').forEach((p,i)=>{allExp+=calcDay(i+1);});
+  const adv=parseFloat(document.getElementById('advance')?.value||0)||0;
+  const guideFee=parseFloat(document.getElementById('guideFee')?.value||0)||0;
+  const tax=Math.round(guideFee*0.03);
+  const netFee=Math.round((guideFee-tax)*100)/100;
+  const diff=adv-allExp;
+  document.getElementById('sAdv').textContent='฿'+adv.toLocaleString();
+  document.getElementById('sAct').textContent='฿'+allExp.toLocaleString();
+  document.getElementById('sDiff').textContent=(diff>=0?'+':'')+diff.toLocaleString()+' ฿';
+  document.getElementById('sGuideFee').textContent='฿'+guideFee.toLocaleString();
+  document.getElementById('sTax').textContent='−฿'+tax.toLocaleString();
+  document.getElementById('sNetFee').textContent='฿'+netFee.toLocaleString();
+  const db=document.getElementById('sDiffBox');
+  db.className='sum-box'+(diff>0?' pos':diff<0?' neg':'');
+  const toTransfer=Math.round((netFee-diff)*100)/100;
+  if(document.getElementById('aNetFee')){
+    document.getElementById('aNetFee').textContent='฿'+netFee.toLocaleString();
+    document.getElementById('aCashReturn').textContent=(diff>=0?'+':'')+diff.toLocaleString()+' ฿';
+    const tEl=document.getElementById('aTransfer');
+    tEl.textContent='฿'+toTransfer.toLocaleString();
+    tEl.style.color=toTransfer>=0?'#0F6E56':'#c0392b';
+  }
+}
+
+function formatDate(el){
+  let v=el.value.replace(/\D/g,'');
+  if(v.length>=3&&v.length<=4)v=v.slice(0,2)+'/'+v.slice(2);
+  else if(v.length>=5)v=v.slice(0,2)+'/'+v.slice(2,4)+'/'+v.slice(4,8);
+  el.value=v;
+}
+
+function addSlips(event){
+  const files=event.target.files;
+  for(let i=0;i<files.length;i++){
+    const f=files[i];
+    const reader=new FileReader();
+    reader.onload=ev=>{slipImages.push({data:ev.target.result,name:f.name});renderSlips();};
+    reader.readAsDataURL(f);
+  }
+  event.target.value='';
+}
+function renderSlips(){
+  const zone=document.getElementById('slipZone');
+  zone.querySelectorAll('.slip-thumb').forEach(el=>el.remove());
+  slipImages.forEach((s,idx)=>{
+    const src = typeof s === 'string' ? s : s.data;
+    const div=document.createElement('div');div.className='slip-thumb';
+    div.innerHTML=`<img src="${src}" onclick="openModal('${src}')"><button class="remove" onclick="removeSlip(${idx})">✕</button>`;
+    zone.appendChild(div);
+  });
+  document.getElementById('slipCount').textContent=slipImages.length?`${slipImages.length} attached`:'';
+}
+function removeSlip(idx){slipImages.splice(idx,1);renderSlips();}
+
+function openModal(src){document.getElementById('modalImg').src=src;document.getElementById('imgModal').classList.add('open');}
+function closeModal(){document.getElementById('imgModal').classList.remove('open');}
+function loadLogo(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{document.getElementById('logoSlot').innerHTML=`<img src="${ev.target.result}" alt="logo">`;};reader.readAsDataURL(file);}
+
+/* ============================================
+   SUBMIT / APPROVE
+   ============================================ */
+function askConfirm(){
+  const g=document.getElementById('guideName').value;
+  if(!g){alert('Please fill in Guide Name.');return;}
+  if(!document.getElementById('prog-day-1').value){alert('Please select a programme for Day 1.');return;}
+  if(document.querySelectorAll('#rows-day-1 tr').length===0){alert('Please add at least one expense item.');return;}
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+function closeConfirm(){document.getElementById('confirmOverlay').classList.remove('open');}
+function askConfirm2(){document.getElementById('confirmOverlay').classList.remove('open');document.getElementById('confirm2Overlay').classList.add('open');}
+function closeConfirm2(){document.getElementById('confirm2Overlay').classList.remove('open');document.getElementById('confirmOverlay').classList.add('open');}
+
+function askApprove(){
+  // admin approval flow — same UI, different handler on final confirm
+  askConfirm();
+}
+
+function buildPayload(){
+  const g=document.getElementById('guideName').value;
+  const b=document.getElementById('bookingNo').value||'';
+  const adv=parseFloat(document.getElementById('advance').value||0)||0;
+  const guideFee=parseFloat(document.getElementById('guideFee').value||0)||0;
+  const tax=Math.round(guideFee*0.03);
+  const netFee=Math.round((guideFee-tax)*100)/100;
+  const items=[];let grandTotal=0;const progList=[];
+  document.querySelectorAll('.day-panel').forEach((panel,idx)=>{
+    const dn=idx+1;
+    const dateEl=document.getElementById('date-day-'+dn);
+    const prog=document.getElementById('prog-day-'+dn)?.value||'';
+    if(prog&&!progList.includes(prog))progList.push(prog);
+    panel.querySelectorAll('tbody tr').forEach(r=>{
+      const amt=parseFloat(r.querySelector('td:nth-child(2) input')?.value||0)||0;
+      const sel=r.querySelector('td:nth-child(3) select');
+      const bm={tax:'Tax invoice',receipt:'Receipt',none:'No receipt',cash:'Cash (local)'};
+      items.push({day:'Day '+dn,dayDate:dateEl?dateEl.value:'',programme:prog,name:getDetailValue(r),amount:amt,receipt:bm[sel?.value]||''});
+      grandTotal+=amt;
+    });
+  });
+  return {
+    submittedAt:new Date().toLocaleString('en-GB',{timeZone:'Asia/Bangkok'}),
+    bookingNo:b,programme:progList.join(', '),guideName:g,pax:document.getElementById('pax').value||0,
+    advance:adv,guideFee:guideFee,tax:tax,netFee:netFee,
+    totalExpenses:grandTotal,returnShort:adv-grandTotal,
+    remarks:document.getElementById('remarks').value||'',
+    slipCount:slipImages.length,
+    slips: slipImages.map(s => typeof s === 'string' ? {data:s,name:'slip.jpg'} : s),
+    items:items
+  };
+}
+
+function doSubmit(){
+  document.getElementById('confirm2Overlay').classList.remove('open');
+  const payload = buildPayload();
+  if(isAdminMode){
+    payload.action = 'approve';
+    payload.id = currentReportId;
+    payload.token = currentToken;
+  } else {
+    payload.action = 'submit';
+  }
+  const btn = isAdminMode ? document.getElementById('approveBtn') : document.getElementById('submitBtn');
+  btn.disabled=true;btn.innerHTML='<i class="ti ti-loader"></i> Sending...';
+
+  fetch(SHEET_URL,{
+    method:'POST',
+    mode:'no-cors',
+    headers:{'Content-Type':'text/plain'},  // text/plain avoids CORS preflight on Apps Script
+    body:JSON.stringify(payload)
+  })
+  .then(()=>{
+    if(isAdminMode){
+      document.getElementById('adminApproveRow').style.display='none';
+      document.getElementById('successTitle').textContent='Report Approved ✓';
+      document.getElementById('successMsg').innerHTML='This report has been saved to Google Sheets.<br>You can safely close this window.';
+    } else {
+      document.getElementById('guideButtons').style.display='none';
+      document.getElementById('adminToggleBtn').style.display='none';
+    }
+    document.getElementById('successScreen').style.display='block';
+    window.scrollTo(0,document.body.scrollHeight);
+  })
+  .catch(()=>{
+    alert('Connection error. Please try again or use Export Excel instead.');
+    btn.disabled=false;
+    btn.innerHTML = isAdminMode
+      ? '<i class="ti ti-check"></i> Approve & Save to Sheets'
+      : '<i class="ti ti-send"></i> Submit Report';
+  });
+}
+
+/* ============================================
+   EXPORT EXCEL (offline fallback)
+   ============================================ */
+function exportExcel(){
+  const b=document.getElementById('bookingNo').value||'N/A';
+  const g=document.getElementById('guideName').value||'N/A';
+  const adv=parseFloat(document.getElementById('advance').value||0)||0;
+  const pax=document.getElementById('pax').value||0;
+  const guideFee=parseFloat(document.getElementById('guideFee').value||0)||0;
+  const tax=Math.round(guideFee*0.03);
+  const netFee=Math.round((guideFee-tax)*100)/100;
+  const rem=document.getElementById('remarks').value||'';
+  const data=[['GUIDE EXPENSE REPORT — SiamRise Travel'],[],['Booking No.',b,'','Guide Name',g],['Total Pax',pax,'','Advance (THB)',adv],[]];
+  let grandTotal=0;
+  document.querySelectorAll('.day-panel').forEach((panel,idx)=>{
+    const dn=idx+1;
+    const dateEl=document.getElementById('date-day-'+dn);
+    const dv=dateEl?dateEl.value:'';
+    const prog=document.getElementById('prog-day-'+dn)?.value||'';
+    data.push(['— DAY '+dn+(dv?' ('+dv+')':'')+' — '+prog]);
+    data.push(['Item / Detail','Amount (THB)','Receipt Type']);
+    let dayTot=0;
+    panel.querySelectorAll('tbody tr').forEach(r=>{
+      const amt=parseFloat(r.querySelector('td:nth-child(2) input')?.value||0)||0;
+      const sel=r.querySelector('td:nth-child(3) select');
+      const bm={tax:'Tax invoice',receipt:'Receipt',none:'No receipt',cash:'Cash (local)'};
+      data.push([getDetailValue(r),amt,bm[sel?.value]||'']);
+      dayTot+=amt;grandTotal+=amt;
+    });
+    data.push(['','Day '+dn+' Total',dayTot]);data.push([]);
+  });
+  data.push(['— SUMMARY —']);
+  data.push(['Total Expenses',grandTotal]);
+  data.push(['Advance Received',adv]);
+  data.push(['Return / Short',adv-grandTotal]);
+  data.push([]);
+  data.push(['— GUIDE FEE (Admin) —']);
+  data.push(['Guide Fee',guideFee]);
+  data.push(['Withholding Tax (3%)',-tax]);
+  data.push(['Net Guide Fee',netFee]);
+  const toTransfer=Math.round((netFee-(adv-grandTotal))*100)/100;
+  data.push(['>>> TRANSFER TO GUIDE',toTransfer]);
+  data.push([]);
+  data.push(['Slips attached',slipImages.length]);
+  data.push(['Remarks',rem]);
+  const ws=XLSX.utils.aoa_to_sheet(data);
+  ws['!cols']=[{wch:40},{wch:16},{wch:18},{wch:18}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Expense Report');
+  XLSX.writeFile(wb,`ExpenseReport_${b}_${g}.xlsx`);
+}
+
+/* ============================================
+   INIT
+   ============================================ */
+checkAdminMode();
+if(!isAdminMode){
+  updateDays();
+}
+</script>
+</body>
+</html>
